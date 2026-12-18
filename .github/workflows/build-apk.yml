@@ -1,0 +1,67 @@
+name: Build APK
+
+# Builds the installable APK on every push to main and publishes it as a GitHub Release.
+# Open the repo's "Releases" page on your phone and download the newest MoneyManager-*.apk.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk "MoneyManager-v1.0.${{ github.run_number }}.apk"
+
+      - name: Upload APK as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyManager-apk
+          path: MoneyManager-*.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" "MoneyManager-v1.0.${{ github.run_number }}.apk" \
+            --title "Money Manager v1.0.${{ github.run_number }}" \
+            --notes "Download the APK on your Android phone, open it and tap Install. Installs over earlier versions and keeps your data." \
+            --latest
+
+      # Saves the build output to a 'ci-logs' branch so build problems can be read and fixed
+      # without opening the Actions page.
+      - name: Save build log
+        if: always()
+        shell: bash
+        run: |
+          [ -f build.log ] || echo "No build log" > build.log
+          cp build.log /tmp/build.log
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan ci-logs
+          git rm -rf --quiet . || true
+          cp /tmp/build.log build.log
+          echo "${{ job.status }} for ${GITHUB_SHA}" > status.txt
+          git add build.log status.txt
+          git commit -m "Build ${{ github.run_number }}: ${{ job.status }}"
+          git push -f origin ci-logs

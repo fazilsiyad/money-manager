@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple wallet mark centred inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#B2DFDB"
+        android:pathData="M32,32 L70,32 Q74,32 74,36 L74,40 L30,40 L30,34 Q30,32 32,32 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,38 L78,38 Q82,38 82,42 L82,72 Q82,76 78,76 L30,76 Q26,76 26,72 L26,42 Q26,38 30,38 Z" />
+    <path
+        android:fillColor="#00695C"
+        android:pathData="M64,50 L82,50 L82,64 L64,64 Q60,64 60,60 L60,54 Q60,50 64,50 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,57 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>
