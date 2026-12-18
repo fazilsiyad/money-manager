@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,7 +64,8 @@ fun TxnEditorDialog(
     repo: Repository,
     existing: Txn?,
     initialDate: LocalDate,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSwitchToFixed: (LocalDate) -> Unit = {}
 ) {
     val accounts = data.accounts
     val currency = data.settings.currency
@@ -152,6 +154,14 @@ fun TxnEditorDialog(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    if (existing == null) {
+                        OutlinedButton(
+                            onClick = { onSwitchToFixed(date) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("📅  Monthly EMI, rent or FD? Schedule it instead")
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TxnType.entries.forEach { t ->
                             FilterChip(

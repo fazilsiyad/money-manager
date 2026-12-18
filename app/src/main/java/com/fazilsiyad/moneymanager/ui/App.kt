@@ -61,7 +61,7 @@ enum class Tab(val title: String) {
 /** Which full-screen editor is open, if any. */
 sealed interface Editor {
     data class TxnEdit(val txn: Txn?, val date: LocalDate) : Editor
-    data class FixedEdit(val fixed: FixedPayment?) : Editor
+    data class FixedEdit(val fixed: FixedPayment?, val date: LocalDate? = null) : Editor
 }
 
 @Composable
@@ -167,7 +167,8 @@ fun MoneyApp(repo: Repository) {
                         repo = repo,
                         onAddOn = { editor = Editor.TxnEdit(null, it) },
                         onEditTxn = { editor = Editor.TxnEdit(it, it.date) },
-                        onOpenFixed = { tab = Tab.FIXED }
+                        onOpenFixed = { tab = Tab.FIXED },
+                        onAddFixed = { editor = Editor.FixedEdit(null, it) }
                     )
                     Tab.HISTORY -> HistoryScreen(data = data, onEdit = { editor = Editor.TxnEdit(it, it.date) })
                     Tab.FIXED -> FixedScreen(data = data, repo = repo, onEdit = { editor = Editor.FixedEdit(it) })
@@ -183,12 +184,14 @@ fun MoneyApp(repo: Repository) {
             repo = repo,
             existing = e.txn,
             initialDate = e.date,
-            onDismiss = { editor = null }
+            onDismiss = { editor = null },
+            onSwitchToFixed = { editor = Editor.FixedEdit(null, it) }
         )
         is Editor.FixedEdit -> FixedEditorDialog(
             data = data,
             repo = repo,
             existing = e.fixed,
+            initialDate = e.date,
             onDismiss = { editor = null }
         )
         null -> Unit

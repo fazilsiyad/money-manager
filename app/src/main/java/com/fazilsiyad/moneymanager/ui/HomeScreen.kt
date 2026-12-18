@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,7 +69,8 @@ fun HomeScreen(
     repo: Repository,
     onAddOn: (LocalDate) -> Unit,
     onEditTxn: (Txn) -> Unit,
-    onOpenFixed: () -> Unit
+    onOpenFixed: () -> Unit,
+    onAddFixed: (LocalDate?) -> Unit
 ) {
     val today = LocalDate.now()
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
@@ -106,6 +108,10 @@ fun HomeScreen(
             onSelect = { selected = it }
         )
 
+        if (data.fixed.isEmpty()) {
+            SetupCard(onAddFixed = { onAddFixed(null) })
+        }
+
         if (alerts.isNotEmpty()) {
             AlertsCard(
                 alerts = alerts,
@@ -127,6 +133,7 @@ fun HomeScreen(
             data = data,
             onTogglePaid = { repo.setPaid(it.fixed.id, it.month, !it.paid) },
             onAdd = { onAddOn(selected) },
+            onAddFixed = { onAddFixed(selected) },
             onEditTxn = onEditTxn
         )
 
@@ -309,6 +316,7 @@ private fun DayCard(
     data: AppData,
     onTogglePaid: (DueItem) -> Unit,
     onAdd: () -> Unit,
+    onAddFixed: () -> Unit,
     onEditTxn: (Txn) -> Unit
 ) {
     val currency = data.settings.currency
@@ -366,6 +374,32 @@ private fun DayCard(
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text("Add expense on this day")
+        }
+        OutlinedButton(onClick = onAddFixed, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Event, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text("Schedule EMI / rent / FD on this date")
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(onAddFixed: () -> Unit) {
+    SectionCard(
+        title = "📅 Add your EMIs, rent & deposits",
+        containerColor = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Text(
+            "Name each loan (e.g. \"SBI Home Loan\"), set the date it's debited every month " +
+                "and the account it comes from. It will be marked on this calendar and " +
+                "you'll get a reminder before every payment.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(10.dp))
+        FilledTonalButton(onClick = onAddFixed, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text("Add EMI / rent / FD")
         }
     }
 }

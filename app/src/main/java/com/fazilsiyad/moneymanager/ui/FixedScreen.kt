@@ -217,7 +217,13 @@ private fun FixedCard(
 
 /** Form for adding or editing a loan EMI, rent, FD/RD or other fixed payment. */
 @Composable
-fun FixedEditorDialog(data: AppData, repo: Repository, existing: FixedPayment?, onDismiss: () -> Unit) {
+fun FixedEditorDialog(
+    data: AppData,
+    repo: Repository,
+    existing: FixedPayment?,
+    initialDate: LocalDate? = null,
+    onDismiss: () -> Unit
+) {
     val accounts = data.accounts
     val currency = data.settings.currency
     var name by remember { mutableStateOf(existing?.name ?: "") }
@@ -226,10 +232,10 @@ fun FixedEditorDialog(data: AppData, repo: Repository, existing: FixedPayment?, 
     var amountText by remember { mutableStateOf(existing?.let { Fmt.plain(it.amount) } ?: "") }
     var startDate by remember {
         mutableStateOf(
-            existing?.let { it.dueDate(it.startMonth) } ?: LocalDate.now()
+            existing?.let { it.dueDate(it.startMonth) } ?: initialDate ?: LocalDate.now()
         )
     }
-    var debitDay by remember { mutableStateOf(existing?.dayOfMonth ?: LocalDate.now().dayOfMonth) }
+    var debitDay by remember { mutableStateOf(existing?.dayOfMonth ?: (initialDate ?: LocalDate.now()).dayOfMonth) }
     var totalText by remember {
         mutableStateOf(existing?.totalInstallments?.takeIf { it > 0 }?.toString() ?: "")
     }
