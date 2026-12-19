@@ -104,7 +104,8 @@ data class AppData(
     val accounts: List<Account>,
     val txns: List<Txn>,
     val fixed: List<FixedPayment>,
-    val settings: Settings
+    val settings: Settings,
+    val rolling: RollingData = RollingData()
 ) {
     fun account(id: Long?): Account? = accounts.find { it.id == id }
 

@@ -73,6 +73,32 @@ object JsonCodec {
                 .put("reminders", s.remindersEnabled)
                 .put("remindDays", s.remindDaysBefore)
         )
+
+        val r = d.rolling
+        val rollingSplits = JSONArray()
+        r.splits.forEach {
+            rollingSplits.put(JSONObject().put("name", it.name).put("percent", it.percent).put("target", it.target))
+        }
+        val rollingCredits = JSONArray()
+        r.credits.forEach {
+            rollingCredits.put(
+                JSONObject()
+                    .put("id", it.id)
+                    .put("date", it.date.toEpochDay())
+                    .put("amount", it.amount)
+                    .put("note", it.note)
+            )
+        }
+        root.put(
+            "rolling",
+            JSONObject()
+                .put("total", r.totalCapital)
+                .put("personal", r.personalCapital)
+                .put("weekly", r.weeklyAmount)
+                .put("day", r.creditDay)
+                .put("splits", rollingSplits)
+                .put("credits", rollingCredits)
+        )
         return root
     }
 
@@ -132,11 +158,35 @@ object JsonCodec {
             remindDaysBefore = so.optInt("remindDays", 3)
         )
 
+        val ro = o.optJSONObject("rolling")
+        val rolling = if (ro == null) {
+            RollingData()
+        } else {
+            RollingData(
+                totalCapital = ro.optDouble("total", 0.0),
+                personalCapital = ro.optDouble("personal", 0.0),
+                weeklyAmount = ro.optDouble("weekly", 0.0),
+                creditDay = ro.optInt("day", 5).coerceIn(1, 7),
+                splits = ro.optJSONArray("splits").objects().map {
+                    RollingSplit(it.optString("name", "Bucket"), it.optInt("percent", 0), it.optDouble("target", 0.0))
+                }.ifEmpty { DEFAULT_ROLLING_SPLITS },
+                credits = ro.optJSONArray("credits").objects().map {
+                    RollingCredit(
+                        id = it.getLong("id"),
+                        date = LocalDate.ofEpochDay(it.optLong("date")),
+                        amount = it.optDouble("amount", 0.0),
+                        note = it.optString("note", "")
+                    )
+                }
+            )
+        }
+
         return AppData(
             accounts = accounts.ifEmpty { AppData.default().accounts },
             txns = txns,
             fixed = fixed,
-            settings = settings
+            settings = settings,
+            rolling = rolling
         )
     }
 

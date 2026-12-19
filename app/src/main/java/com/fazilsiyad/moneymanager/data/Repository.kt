@@ -38,7 +38,8 @@ class Repository private constructor(private val file: File) {
     }
 
     private fun maxId(d: AppData): Long =
-        (d.txns.map { it.id } + d.fixed.map { it.id } + d.accounts.map { it.id }).maxOrNull() ?: 0L
+        (d.txns.map { it.id } + d.fixed.map { it.id } + d.accounts.map { it.id } + d.rolling.credits.map { it.id })
+            .maxOrNull() ?: 0L
 
     @Synchronized
     fun update(block: (AppData) -> AppData) {
@@ -148,6 +149,34 @@ class Repository private constructor(private val file: File) {
             )
         }
     }
+
+    // ---- Rolling capital (PIN-locked tab) ----
+
+    fun saveRolling(r: RollingData) = update { it.copy(rolling = r) }
+
+    /** Records a weekly credit; optionally also adds it as income to one of the accounts. */
+    fun addRollingCredit(amount: Double, date: LocalDate, note: String, alsoIncomeTo: Long?) = update { d ->
+        val credit = RollingCredit(newId(), date, amount, note)
+        val txns = if (alsoIncomeTo != null) {
+            d.txns + Txn(
+                newId(), TxnType.INCOME, amount, "Business",
+                note.ifBlank { "Rolling weekly credit" }, alsoIncomeTo, null, date
+            )
+        } else {
+            d.txns
+        }
+        d.copy(rolling = d.rolling.copy(credits = d.rolling.credits + credit), txns = txns)
+    }
+
+    fun saveRollingCredit(c: RollingCredit) = update { d ->
+        d.copy(rolling = d.rolling.copy(credits = d.rolling.credits.map { if (it.id == c.id) c else it }))
+    }
+
+    fun deleteRollingCredit(id: Long) = update { d ->
+        d.copy(rolling = d.rolling.copy(credits = d.rolling.credits.filterNot { it.id == id }))
+    }
+
+    fun clearRolling() = update { it.copy(rolling = RollingData()) }
 
     // ---- Settings and accounts ----
 
