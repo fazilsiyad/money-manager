@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -408,14 +407,14 @@ private fun RollingScreen(data: AppData, repo: Repository, onLock: () -> Unit) {
     }
     if (addCredit) {
         CreditDialog(data = data, existing = null, defaultAmount = r.weeklyAmount, onDismiss = { addCredit = false },
-            onSave = { amount, date, note, incomeTo ->
-                repo.addRollingCredit(amount, date, note, incomeTo)
+            onSave = { amount, date, note ->
+                repo.addRollingCredit(amount, date, note)
                 addCredit = false
             })
     }
     editingCredit?.let { c ->
         CreditDialog(data = data, existing = c, defaultAmount = c.amount, onDismiss = { editingCredit = null },
-            onSave = { amount, date, note, _ ->
+            onSave = { amount, date, note ->
                 repo.saveRollingCredit(c.copy(amount = amount, date = date, note = note))
                 editingCredit = null
             },
@@ -663,15 +662,13 @@ private fun CreditDialog(
     existing: RollingCredit?,
     defaultAmount: Double,
     onDismiss: () -> Unit,
-    onSave: (amount: Double, date: LocalDate, note: String, incomeTo: Long?) -> Unit,
+    onSave: (amount: Double, date: LocalDate, note: String) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
     val currency = data.settings.currency
     var amountText by remember { mutableStateOf(if (defaultAmount > 0) Fmt.plain(defaultAmount) else "") }
     var date by remember { mutableStateOf(existing?.date ?: LocalDate.now()) }
     var note by remember { mutableStateOf(existing?.note ?: "") }
-    var alsoIncome by remember { mutableStateOf(false) }
-    var accountId by remember { mutableStateOf(data.accounts.first().id) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -691,22 +688,11 @@ private fun CreditDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (existing == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = alsoIncome, onCheckedChange = { alsoIncome = it })
-                        Text("Also add as income to an account", style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (alsoIncome) {
-                        DropdownField(
-                            label = "Account",
-                            options = data.accounts,
-                            selected = data.accounts.find { it.id == accountId } ?: data.accounts.first(),
-                            display = { it.name },
-                            onSelect = { accountId = it.id },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+                Text(
+                    "Saved only in Rolling. It is not added to any of your accounts.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) { Text("Delete this credit", color = MaterialTheme.colorScheme.error) }
@@ -719,7 +705,7 @@ private fun CreditDialog(
                 if (amount == null || amount <= 0.0) {
                     error = "Enter the amount"
                 } else {
-                    onSave(amount, date, note.trim(), if (alsoIncome) accountId else null)
+                    onSave(amount, date, note.trim())
                 }
             }) { Text("Save") }
         },

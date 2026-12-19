@@ -154,18 +154,10 @@ class Repository private constructor(private val file: File) {
 
     fun saveRolling(r: RollingData) = update { it.copy(rolling = r) }
 
-    /** Records a weekly credit; optionally also adds it as income to one of the accounts. */
-    fun addRollingCredit(amount: Double, date: LocalDate, note: String, alsoIncomeTo: Long?) = update { d ->
+    /** Records a weekly credit. Kept only inside Rolling; it never touches the accounts. */
+    fun addRollingCredit(amount: Double, date: LocalDate, note: String) = update { d ->
         val credit = RollingCredit(newId(), date, amount, note)
-        val txns = if (alsoIncomeTo != null) {
-            d.txns + Txn(
-                newId(), TxnType.INCOME, amount, "Business",
-                note.ifBlank { "Rolling weekly credit" }, alsoIncomeTo, null, date
-            )
-        } else {
-            d.txns
-        }
-        d.copy(rolling = d.rolling.copy(credits = d.rolling.credits + credit), txns = txns)
+        d.copy(rolling = d.rolling.copy(credits = d.rolling.credits + credit))
     }
 
     fun saveRollingCredit(c: RollingCredit) = update { d ->
